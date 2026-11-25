@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>chemsop login</title>
+</head>
+<body>
+
+    <h1>Log In</h1>
+
+    {% if error %}
+        <p style="color: red;">{{ error }}</p>
+    {% endif %}
+
+    <form method="POST" action="{{ url_for('login') }}">
+
+        <div style="margin-bottom: 10px;">
+            <label>PIN:</label><br>
+            <input type="password" name="password" autofocus required>
+        </div>
+
+        <button type="submit">Log In</button>
+
+        <br>
+        <br>
+        <br>
+        <br>
+        <br>
+        <button onclick="location.href='{{ url_for('new_user') }}'">New User</button>
+
+    </form>
+
+</body>
+</html>

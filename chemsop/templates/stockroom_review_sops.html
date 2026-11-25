@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>My SOPs</title>
+</head>
+<body>
+
+    <a href="{{ url_for('home') }}">
+        <img src="{{ url_for('static', filename='chembio_horiz.png') }}" width="500" alt="Chemistry and biochemistry department logo">
+    </a>
+
+    <h1>Chemistry and Biochemistry Stockroom SOPs</h1>
+
+    <div>
+        {% if session.get('username') %}
+            <span>{{ session['username'] }} ({{session['role']}})</span>
+            <button onclick="location.href='{{ url_for('logout') }}'">Log Out</button>
+            <br>
+            <br>
+            <button onclick="location.href='{{ url_for('my_sops') }}'">My SOPs</button>
+            <button onclick="location.href='{{ url_for('home') }}'">All SOPs</button>
+            <button onclick="location.href='{{ url_for('faculty_review_sops') }}'">SOPs for Dept Review</button>
+            <button onclick="location.href='{{ url_for('stockroom_review_sops') }}'">SOPs for Stockroom Review</button>
+            <br>
+            <br>
+            <form method="post" action="{{ url_for('new_sop') }}" style="display: inline;">
+                <button type="submit">New SOP</button>
+            </form>
+        {% else %}
+            <button onclick="location.href='{{ url_for('login') }}'">Log In</button>
+        {% endif %}
+
+        {% if session.get('role') == 'admin' %}
+            <br>
+            <br>
+            <button onclick="location.href='{{ url_for('manage_users') }}'">Manage Users</button>
+            <button onclick="location.href='{{ url_for('download_db') }}'">Download .db</button>
+        {% endif %}
+    </div>
+
+    <br>
+
+    <h1>SOPs Pending Stockroom Review</h1>
+
+    {% if courses %}
+        {% for course_name, sops in courses.items() %}
+            <h2>{{ course_name }}</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 140px; text-align: left;">SOP ID</th>
+                        <th style="width: 300px; text-align: left;">Title</th>
+                        <th style="width: 200px; text-align: left;">Owner</th>
+                        <th style="width: 180px; text-align: left;">Submitted</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for sop_id, title, owner_name, submitted_at in sops %}
+                        <tr>
+                            <td>{{ sop_id }}</td>
+                            <td>
+                                <a href="{{ url_for('view_sop', sop_id=sop_id) }}">{{ title }}</a>
+                            </td>
+                            <td>{{ owner_name }}</td>
+                            <td>{{ submitted_at or '—' }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% endfor %}
+    {% else %}
+        <p style="color: #666;">No SOPs are currently awaiting faculty review.</p>
+    {% endif %}
+
+    <br>
+
+
+
+
+</body>
+</html>

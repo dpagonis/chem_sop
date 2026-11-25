@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>{{sop.title}}</title>
+    <style>
+        table.ql-table-better {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+            margin: 12px 0;
+        }
+
+        table.ql-table-better th,
+        table.ql-table-better td {
+            border: 1px solid #cbd5e1;
+            padding: 8px 10px;
+            text-align: left;
+            vertical-align: top;
+            min-height: 28px;
+        }
+        table.ql-table-better th {
+            background-color: #f1f5f9;
+            font-weight: 600;
+            color: #0f172a;
+        }
+        table.ql-table-better p.ql-table-block {
+            margin: 0;
+            min-height: 1.2em;
+        }
+        .sop-comments-wrap {
+            margin-top: 2rem;
+            padding-top: 1.25rem;
+            border-top: 1px solid #cbd5e1;
+        }
+
+        .comments-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .comment-card {
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            padding: 10px 14px;
+            margin-bottom: 10px;
+            background: #ffffff;
+        }
+
+        .comment-card.is-resolved {
+            background: #f8fafc;
+            border-color: #cbd5e1;
+        }
+
+        /* Shrunk/collapsed view for resolved comments */
+        .comment-card.is-collapsed .comment-body {
+            display: none;
+        }
+
+        .comment-card.is-collapsed {
+            padding: 7px 14px;
+        }
+
+        .comment-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+            font-size: 0.9rem;
+        }
+
+        .comment-role,
+        .comment-time {
+            color: #64748b;
+            font-size: 0.82rem;
+        }
+
+        .resolved-badge {
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: 2px 7px;
+            border-radius: 999px;
+            background: #e2e8f0;
+            color: #334155;
+        }
+
+        .comment-actions {
+            margin-left: auto;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .inline-form {
+            display: inline;
+            margin: 0;
+        }
+
+        .comment-body {
+            margin-top: 8px;
+        }
+
+        .comment-text {
+            margin: 0;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+
+        .comment-form {
+            margin-top: 1.25rem;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-width: 680px;
+        }
+
+        .comment-form textarea {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 10px;
+            font-family: inherit;
+            font-size: 0.95rem;
+        }
+
+        /* Hide comments and controls when printing */
+        @media print {
+            .no-print,
+            [data-no-print="true"] {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <a href="{{ url_for('home') }}">
+        <img src="{{ url_for('static', filename='chembio_horiz.png') }}" width="500" alt="Chemistry and biochemistry department logo">
+    </a>
+
+    <br>
+    <br>
+
+    <div>
+        {% if session.get('username') %}
+            <span>{{ session['username'] }} ({{session['role']}})</span>
+            <button onclick="location.href='{{ url_for('logout') }}'">Log Out</button>
+        {% else %}
+            <button onclick="location.href='{{ url_for('login') }}'">Log In</button>
+        {% endif %}
+
+        {% if session.get('username') == sop.owner_name or session['role'] == 'admin' %}
+            <br>
+            <br>
+            <button onclick="location.href='{{ url_for('edit_sop', sop_id=sop.sop_id) }}'">Edit</button>
+        {% endif %}
+    </div>
+
+
+    <h1>{{sop.title}}</h1>
+
+    {{sop.course}}
+    <br>
+    {{sop.owner_name}}
+    <br>
+    <br>
+    Status: {{ status }}
+
+    {% if status == "Approved" %}
+        <br>
+        Department review: {{ sop.last_reviewed_by_name or '—' }}, {{ sop.last_reviewed_at[0:10] if sop.last_reviewed_at else 'Not yet reviewed' }} <br>
+        Stockroom review: {{sop.approved_by_name}}, {{sop.approved_at[0:10]}}
+    {% elif status == "Departmental review" %}
+        <br>
+        Submitted: {{sop.submitted_at[0:10]}}
+    {% elif status == "Stockroom review" %}
+        <br>
+        Submitted: {{sop.submitted_at[0:10]}}  <br>
+        Department review: {{ sop.last_reviewed_by_name or '—' }}, {{ sop.last_reviewed_at[0:10] if sop.last_reviewed_at else 'Not yet reviewed' }} <br>
+    {% endif %}
+
+    
+    <h2>Reagent list</h2>
+
+    {% if chemical_dict %}
+        <div style="overflow-x: auto;">
+        <table style="width: 100%; border-collapse: collapse; margin-top: 15px;">
+            <thead>
+            <tr style="background: #d3c2df !important;">
+                <th style="padding: 10px; text-align: left; border: 1px solid #999; color: #000; background-color: #d3c2df !important;">Name</th>
+                <th style="padding: 10px; text-align: left; border: 1px solid #999; color: #000; background-color: #d3c2df !important;">Formula &amp; Mass</th>
+                <th style="padding: 10px; text-align: left; border: 1px solid #999; color: #000; background-color: #d3c2df !important;">Particularly Hazardous</th>
+                <th style="padding: 10px; text-align: left; border: 1px solid #999; color: #000; background-color: #d3c2df !important;">Hazardous Waste</th>
+                <th style="padding: 10px; text-align: left; border: 1px solid #999; color: #000; background-color: #d3c2df !important;">Disposal</th>
+                <th style="padding: 10px; text-align: left; border: 1px solid #999; color: #000; background-color: #d3c2df !important;">Other Concerns</th>
+                <th style="padding: 10px; text-align: left; border: 1px solid #999; color: #000; background-color: #d3c2df !important;">Pictograms</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for entered_name, c in chemical_dict.items() %}
+            <tr style="border-bottom: 1px solid #ddd;">
+                {% if c is none %}
+                <td style="padding: 10px; border: 1px solid #ddd;">
+                    <strong>{{ entered_name }}</strong>
+                </td>
+                <td colspan="6" style="padding: 10px; border: 1px solid #ddd; color: #666; font-style: italic;">
+                    Not linked to a PubChem record
+                </td>
+                {% else %}
+                <td style="padding: 10px; border: 1px solid #ddd;">
+                    <div><strong>{{ entered_name }}</strong></div>
+                </td>
+                <td style="padding: 10px; border: 1px solid #ddd;">
+                    {% if c.dp_molecule and c.dp_molecule.simple_html %}
+                    <div><strong>{{ c.dp_molecule.simple_html|safe }}</strong></div><br>
+                    {% endif %}
+                    {% if c.dp_molecule and c.dp_molecule.molecular_weight %}
+                    <div>{{ c.dp_molecule.molecular_weight }} g/mol</div>
+                    {% endif %}
+                </td>
+                <td style="padding: 10px; border: 1px solid #ddd;">
+                    {% if c.WSU_particularly_hazardous %}
+                    {% if c.WSU_No_GHS %}<div>No safety information available</div>{% endif %}
+                    {% if c.WSU_highly_acute_toxin %}<div>Highly acute toxin</div>{% endif %}
+                    {% if c.WSU_reproductive_toxin %}<div>Reproductive toxin</div>{% endif %}
+                    {% if c.WSU_carcinogen %}<div>Carcinogen</div>{% endif %}
+                    {% endif %}
+                </td>
+                <td style="padding: 10px; border: 1px solid #ddd;">
+                    {% if c.hazardous_waste %}
+                    {{ c.hazardous_waste_info }}
+                    {% endif %}
+                </td>
+                <td style="padding: 10px; border: 1px solid #ddd;">
+                    {% if c.disposal_info %}
+                    {% for i in c.disposal_info %}
+                        <div>{{ i }}</div>
+                    {% endfor %}
+                    {% endif %}
+                </td>
+                <td style="padding: 10px; border: 1px solid #ddd;">
+                    {% if c.flammability_class %}
+                    <div>Flammability: {{ c.flammability_class }}</div>
+                    {% endif %}
+                    {% if c.peroxide_class %}
+                    <div>Peroxide Class {{ c.peroxide_class }}: {{ c.peroxide_class_info }}</div>
+                    {% endif %}
+                </td>
+                <td style="padding: 10px; border: 1px solid #ddd;">
+                    {% if c.pictograms and c.pictograms[0] %}
+                        <div style="display: flex; flex-wrap: wrap; gap: 5px;">
+                            {% for pictogram in c.pictograms if pictogram.strip() %}
+                            <img src="{{ url_for('static', filename='img/' + pictogram.strip() + '.svg') }}"
+                                alt="{{ pictogram }}"
+                                title="{{ pictogram }}"
+                                style="width: 32px; height: 32px;">
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </td>
+                {% endif %}
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        </div>
+        {% else %}
+        <p style="color: #666;">No reagents listed for this procedure.</p>
+        {% endif %}
+
+    {% for section, content in procedure.items() %}
+        {% if section != "PHS approval link" or hasPHS %}
+            <h2>{{ section }}</h2>
+            <div>
+                {{ content | safe }}
+            </div>
+            <hr style="border: none; border-top: 1px solid #ccc; margin: 20px 0;">
+        {% endif %}
+    {% endfor %}
+
+
+    <div>
+        {% if status == "Departmental review" %}
+            {% if session['faculty_reviewer'] == 'admin' or session['role'] == 'admin'%}
+                <form action="{{ url_for('approve_dept', sop_id=sop.sop_id) }}" method="POST" style="display: inline;">
+                    <button type="submit" onclick="return confirm('Approve this SOP?')">Approve SOP</button>
+                </form>
+                <form action="{{ url_for('return_dept', sop_id=sop.sop_id) }}" method="POST" style="display: inline;">
+                    <button type="submit" onclick="return confirm('Return this SOP?')">Return SOP</button>
+                </form>
+            {% endif %}
+        {% elif status == "Stockroom review" %}
+            {% if session['lab_manager'] == 'admin' or session['role'] == 'admin'%}
+                <form action="{{ url_for('approve_stockroom', sop_id=sop.sop_id) }}" method="POST" style="display: inline;">
+                    <button type="submit" onclick="return confirm('Approve this SOP?')">Approve SOP</button>
+                </form>
+                <form action="{{ url_for('return_stockroom', sop_id=sop.sop_id) }}" method="POST" style="display: inline;">
+                    <button type="submit" onclick="return confirm('Return this SOP?')">Return SOP</button>
+                </form>
+            {% endif %}
+        {% endif %}
+    </div>
+
+    <section id="sop-comments-section" class="sop-comments-wrap">
+        <div class="comments-header">
+            <h3>SOP Comments ({{ comments|length }})</h3>
+            <button type="button" id="toggle-all-comments-btn" class="btn-secondary no-print">
+                Hide Comments
+            </button>
+        </div>
+
+        <div id="sop-comments-list">
+            {% if comments %}
+                {% for c in comments %}
+                    {% set can_resolve = "username" in session and (session.get('role') == 'admin' or session.get('username') == sop.owner_name) %}
+                    <article class="comment-card {% if c.resolved %}is-resolved is-collapsed{% endif %}" data-comment-id="{{ c.id }}">
+                        <div class="comment-meta">
+                            <strong>{{ c.user_name }}</strong>
+                            <span class="comment-role">{{ c.user_role }}</span>
+                            <span class="comment-time">{{ c.timestamp }}</span>
+                            {% if c.resolved %}
+                                <span class="resolved-badge">Resolved</span>
+                            {% endif %}
+
+                            <div class="comment-actions no-print">
+                                {% if c.resolved %}
+                                    <button type="button" class="btn-link toggle-collapse-btn">Expand</button>
+                                {% endif %}
+
+                                {% if can_resolve %}
+                                    <form method="post"
+                                        action="{{ url_for('toggle_comment_resolved', sop_id=sop.sop_id, comment_id=c.id) }}"
+                                        class="inline-form">
+                                        <button type="submit" class="btn-link">
+                                            {{ "Reopen" if c.resolved else "Mark Resolved" }}
+                                        </button>
+                                    </form>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="comment-body">
+                            <p class="comment-text">{{ c.comment }}</p>
+                        </div>
+                    </article>
+                {% endfor %}
+            {% else %}
+                <p class="empty-comments">No comments on this SOP yet.</p>
+            {% endif %}
+
+            {% if "username" in session %}
+                <form method="post"
+                    action="{{ url_for('add_sop_comment', sop_id=sop.sop_id) }}"
+                    class="comment-form no-print"
+                    data-no-print="true">
+                    <textarea id="comment-input"
+                            name="comment"
+                            rows="3"
+                            required
+                            placeholder="Write a comment, question, or revision suggestion..."></textarea>
+                    <button type="submit">Post Comment</button>
+                </form>
+            {% else %}
+                <p class="login-prompt no-print">Log in to leave a comment on this SOP.</p>
+            {% endif %}
+        </div>
+
+        
+    </section>
+
+
+    <script>
+        document.addEventListener("click", (e) => {
+            const toggleAllBtn = e.target.closest("#toggle-all-comments-btn");
+            if (toggleAllBtn) {
+                const commentsList = document.getElementById("sop-comments-list");
+                if (!commentsList) return;
+
+                const isHidden = commentsList.hidden;
+                commentsList.hidden = !isHidden;
+                toggleAllBtn.textContent = isHidden ? "Hide Comments" : "Show Comments";
+                return;
+            }
+
+            const collapseBtn = e.target.closest(".toggle-collapse-btn");
+            if (collapseBtn) {
+                const card = collapseBtn.closest(".comment-card");
+                if (!card) return;
+
+                card.classList.toggle("is-collapsed");
+                collapseBtn.textContent = card.classList.contains("is-collapsed") ? "Expand" : "Collapse";
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>New User</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            margin: 24px;
+            max-width: 480px;
+        }
+        .field {
+            margin-bottom: 14px;
+        }
+        label {
+            display: block;
+            margin-bottom: 4px;
+            font-weight: bold;
+        }
+        input[type="text"],
+        input[type="password"] {
+            width: 100%;
+            padding: 8px;
+            box-sizing: border-box;
+        }
+        button {
+            padding: 8px 16px;
+            cursor: pointer;
+        }
+        .flash-error {
+            color: #991b1b;
+            background: #fee2e2;
+            padding: 8px 12px;
+            margin-bottom: 14px;
+            border: 1px solid #fca5a5;
+        }
+        .flash-success {
+            color: #166534;
+            background: #dcfce7;
+            padding: 8px 12px;
+            margin-bottom: 14px;
+            border: 1px solid #86efac;
+        }
+    </style>
+</head>
+<body>
+
+    <a href="{{ url_for('home') }}">
+        <img src="{{ url_for('static', filename='chembio_horiz.png') }}" width="500" alt="Chemistry and biochemistry department logo">
+    </a>
+
+    <h1>Create New User</h1>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="flash-{{ category }}">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <form action="{{ url_for('new_user') }}" method="POST">
+        <div class="field">
+            <label for="name">Name</label>
+            <input type="text" id="name" name="name" value="{{ name or '' }}" required autofocus>
+        </div>
+
+        <div class="field">
+            <label for="pin">PIN</label>
+            <input type="password" id="pin" name="pin" minlength="6" inputmode="numeric" autocomplete="new-password" required>
+            <small style="color: #666;">At least 6 characters.</small>
+        </div>
+
+        <button type="submit">Create User</button>
+    </form>
+
+
+</body>
+</html>

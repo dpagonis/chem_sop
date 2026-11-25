@@ -2,6 +2,7 @@ LICENSE
 README.md
 pyproject.toml
 chemsop/__init__.py
+chemsop/app copy.py
 chemsop/app.py
 chemsop/database.py
 chemsop/sop_utils.py
@@ -11,6 +12,7 @@ chemsop.egg-info/dependency_links.txt
 chemsop.egg-info/entry_points.txt
 chemsop.egg-info/requires.txt
 chemsop.egg-info/top_level.txt
+chemsop/static/chembio_horiz.png
 chemsop/static/pin-popup.js
 chemsop/static/img/Acute_Toxic.png
 chemsop/static/img/Acute_Toxic.svg
@@ -35,11 +37,6 @@ chemsop/static/img/Oxidizing.svg
 chemsop/static/img/PHS.png
 chemsop/static/img/chembio_horiz.png
 chemsop/static/img/logo.png
-chemsop/templates/approve_request.html
-chemsop/templates/base.html
-chemsop/templates/edit_sop.html
-chemsop/templates/index.html
-chemsop/templates/manage_users.html
-chemsop/templates/new_sop.html
-chemsop/templates/setup.html
-chemsop/templates/sops.html
+chemsop/templates/login.html
+chemsop/templates/main.html
+chemsop/templates/view_sop.html

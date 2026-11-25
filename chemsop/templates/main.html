@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>CHEM SOPs</title>
+</head>
+<body>
+
+    <a href="{{ url_for('home') }}">
+        <img src="{{ url_for('static', filename='chembio_horiz.png') }}" width="500" alt="Chemistry and biochemistry department logo">
+    </a>
+
+    <h1>Chemistry and Biochemistry Stockroom SOPs</h1>
+
+    <div>
+        {% if session.get('username') %}
+            <span>{{ session['username'] }} ({{session['role']}})</span>
+            <button onclick="location.href='{{ url_for('logout') }}'">Log Out</button>
+            <br>
+            <br>
+            <button onclick="location.href='{{ url_for('my_sops') }}'">My SOPs</button>
+            <button onclick="location.href='{{ url_for('home') }}'">All SOPs</button>
+            <button onclick="location.href='{{ url_for('faculty_review_sops') }}'">SOPs for Dept Review</button>
+            <button onclick="location.href='{{ url_for('stockroom_review_sops') }}'">SOPs for Stockroom Review</button>
+            <br>
+            <br>
+            <form method="post" action="{{ url_for('new_sop') }}" style="display: inline;">
+                <button type="submit">New SOP</button>
+            </form>
+        {% else %}
+            <button onclick="location.href='{{ url_for('login') }}'">Log In</button>
+        {% endif %}
+
+        {% if session.get('role') == 'admin' %}
+            <br>
+            <br>
+            <button onclick="location.href='{{ url_for('manage_users') }}'">Manage Users</button>
+            <button onclick="location.href='{{ url_for('download_db') }}'">Download .db</button>
+        {% endif %}
+    </div>
+
+    <br>
+
+    <div>
+        {% for course, sops in courses.items() %}
+            <h2>{{ course }}</h2>
+            <ul>
+                {% for sop_id, title in sops %}
+                    <li>
+                        <a href="{{ url_for('view_sop', sop_id=sop_id) }}">{{ title }}</a>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endfor %}
+    </div>
+
+    <br>
+
+    <div>
+        chemsop v{{version}}
+    </div>
+
+
+
+</body>
+</html>

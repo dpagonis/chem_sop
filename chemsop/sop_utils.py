@@ -4,15 +4,148 @@ from datetime import datetime
 import difflib
 import re
 
+from chemical_safety import chemical
+
+import json
+import re
+import markdown
+
 # Standard SOP sections (in order)
-STANDARD_SOP_SECTIONS = [
-    'Lab Description',
+STANDARD_SOP_SECTIONS_v0 = [
+    #'Lab Description',
     'Reagent list',
     'Lab supplies and equipment',
     'Chemicals to prepare',
     'Laboratory setup',
     'Waste streams'
 ]
+
+STANDARD_SOP_SECTIONS_v1 = [
+    #'Lab Description',
+    'Reagent list',
+    'PHS approval link'
+    'Lab supplies and equipment',
+    'Chemicals to prepare',
+    'Laboratory setup',
+    'Waste streams'
+]
+
+HEADING_ALIASES = {
+    "lab supplies": "Lab supplies and equipment",
+}
+
+def normalize_list_indents(text):
+    """Scale 2- or 3-space list indentation up to 4-space increments for Python-Markdown."""
+    lines = text.splitlines()
+    indents = [
+        len(m.group(1))
+        for line in lines
+        if (m := re.match(r"^( +)(?:[-*+]|\d+\.)\s+", line))
+    ]
+    if not indents:
+        return text
+
+    min_indent = min(indents)
+    if min_indent in (2, 3):
+        out = []
+        for line in lines:
+            m = re.match(r"^( +)((?:[-*+]|\d+\.)\s+.*)$", line)
+            if m:
+                level = round(len(m.group(1)) / min_indent)
+                line = ("    " * level) + m.group(2)
+            out.append(line)
+        return "\n".join(out)
+
+    return text
+
+def md_to_html(md_text):
+    if not md_text:
+        return ""
+    normalized = normalize_list_indents(md_text)
+    return markdown.markdown(normalized, extensions=["nl2br", "sane_lists"])
+
+def migrate_procedure_chemsopv1(raw_text):  # , sop_id=None, db=None):
+    if not raw_text:
+        return {sec: "" for sec in STANDARD_SOP_SECTIONS_v0}
+
+    # 1. Check if already migrated to a JSON dict
+    try:
+        data = json.loads(raw_text)
+        if isinstance(data, dict):
+            for sec in STANDARD_SOP_SECTIONS_v0:
+                data.setdefault(sec, "")
+            return data
+    except (json.JSONDecodeError, TypeError):
+        pass  # Not JSON yet—fall through to Markdown migration
+
+    # 2. Strip top-level H1 (# Title)
+    cleaned = re.sub(r"(?m)^#\s+.+$", "", raw_text.strip()).strip()
+
+    # 3. Map lowercase canonical names + legacy aliases
+    section_map = {sec.lower(): sec for sec in STANDARD_SOP_SECTIONS_v0}
+    section_map.update(HEADING_ALIASES)
+
+    migrated = {"PHS approval link":""}#{sec: "" for sec in STANDARD_SOP_SECTIONS_v0[1:]}
+    parts = re.split(r"(?m)^#{2,3}\s+(.+?)\s*$", cleaned)
+
+    preamble = parts[0].strip()
+
+
+    for i in range(1, len(parts), 2):
+        raw_heading = parts[i].strip()
+        body_md = parts[i + 1].strip()
+        body_html = md_to_html(body_md)
+
+        canonical_key = section_map.get(raw_heading.lower(), raw_heading)
+
+        if "Lab Description" in canonical_key:
+            continue
+
+        if canonical_key.lower() == "reagent list":
+            reagents = migrated.setdefault(canonical_key, {})
+            for line in body_md.splitlines():
+                reagent = line.lstrip(" \t-").strip()
+                if not reagent:
+                    continue
+                # TODO: Set each reagent's value (e.g., hazard data, CAS, quantity)
+                try:
+                    c = chemical(reagent)
+                    cid = c.cid
+                except:
+                    cid = None
+                reagents[reagent] = cid
+        else:
+            body_html = md_to_html(body_md)
+            if migrated.get(canonical_key):
+                migrated[canonical_key] += "\n" + body_html
+            else:
+                migrated[canonical_key] = body_html
+
+    # 4. Optional: save migrated JSON back to SQLite immediately
+    # if sop_id is not None and db is not None:
+    #     cursor = db.cursor()
+    #     cursor.execute(
+    #         "UPDATE sops SET procedure = ? WHERE sop_id = ?",
+    #         (json.dumps(migrated), sop_id),
+    #     )
+    #     db.commit()
+
+    return migrated
+
+def is_truthy(val):
+    if isinstance(val, str):
+        return val.strip().lower() in ("1", "true", "yes", "major")
+    return bool(val)
+
+
+def is_unreviewed(val):
+    if val is None:
+        return True
+    if isinstance(val, str):
+        return val.strip().lower() in ("", "none", "null")
+    return False
+
+# ------------------------------------------------------
 
 def generate_sop_id():
     """Generate a unique SOP ID"""
@@ -113,7 +246,7 @@ def parse_markdown_sections(markdown_text, title=''):
     
     if not markdown_text:
         # Return empty sections
-        return {section: '' for section in STANDARD_SOP_SECTIONS}
+        return {section: '' for section in STANDARD_SOP_SECTIONS_v0}
     
     lines = markdown_text.split('\n')
     current_section = None
@@ -142,7 +275,7 @@ def parse_markdown_sections(markdown_text, title=''):
         sections[current_section] = '\n'.join(current_content).strip()
     
     # Ensure all standard sections exist
-    for section in STANDARD_SOP_SECTIONS:
+    for section in STANDARD_SOP_SECTIONS_v0:
         if section not in sections:
             sections[section] = ''
     
@@ -161,7 +294,7 @@ def build_markdown_from_sections(title, sections):
         lines.append('')
     
     # Add each section as H2
-    for section_name in STANDARD_SOP_SECTIONS:
+    for section_name in STANDARD_SOP_SECTIONS_v0:
         content = sections.get(section_name, '').strip()
         lines.append(f'## {section_name}')
         lines.append('')

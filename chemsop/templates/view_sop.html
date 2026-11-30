@@ -369,6 +369,19 @@
         
     </section>
 
+    {% if session.get('username') == sop.owner_name or session['role'] == 'admin' %}
+        <br>
+        <br>
+        <form method="post"
+            action="{{ url_for('delete_sop', sop_id=sop.sop_id) }}"
+            class="js-delete-sop-form no-print"
+            data-no-print="true"
+            data-sop-id="{{ sop.sop_id }}"
+            data-sop-title="{{ sop.title }}">
+            <button type="submit" class="btn-danger" onclick="return confirm('Delete entire SOP? This cannot be undone.')">Delete SOP</button>
+        </form>
+    {% endif %}
+
 
     <script>
         document.addEventListener("click", (e) => {

@@ -110,6 +110,7 @@
 
         {% for section, content in procedure.items() %}
             <h2>{{ section }}</h2>
+            {% if section == "PHS approval link"%} Copy and paste the link to your approved <a href="https://weber.campusoptics.com/pr/phshazardanalysis">Campus Optics PHS form</a> here.<br><br>{% endif %}
             <div class="quill-editor" data-target="input-{{ loop.index }}"></div>
             <textarea name="{{ section }}" id="input-{{ loop.index }}" class="html-source" hidden>{{ content or "" }}</textarea>
         {% endfor %}

@@ -49,7 +49,6 @@
             <table>
                 <thead>
                     <tr>
-                        <th style="width: 140px; text-align: left;">SOP ID</th>
                         <th style="width: 300px; text-align: left;">Title</th>
                         <th style="width: 200px; text-align: left;">Owner</th>
                         <th style="width: 180px; text-align: left;">Submitted</th>
@@ -58,7 +57,6 @@
                 <tbody>
                     {% for sop_id, title, owner_name, submitted_at in sops %}
                         <tr>
-                            <td>{{ sop_id }}</td>
                             <td>
                                 <a href="{{ url_for('view_sop', sop_id=sop_id) }}">{{ title }}</a>
                             </td>

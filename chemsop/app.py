@@ -454,6 +454,29 @@ def save_sop(sop_id):
 
 # ----------------------------------------------------------------------------------
 
+@app.route("/sop/<sop_id>/delete", methods=["POST"])
+def delete_sop(sop_id):
+    
+    row = db.execute("SELECT * FROM sops WHERE sop_id = ?", (sop_id,)).fetchone()
+    if row is None:
+        abort(404)
+
+    sop = dict(row)
+
+    if session.get("role") != "admin" and session.get("username") != sop.get("owner_name"):
+        abort(403)
+
+    db.execute("DELETE FROM sop_comments WHERE sop_id = ?", (sop_id,))
+    db.execute("DELETE FROM sops WHERE sop_id = ?", (sop_id,))
+    db.commit()
+
+    return redirect(url_for("home"))
+
+
+# -------------------------------------------------------
+
+
+
 @app.route("/lookup_chemical", methods=["POST"])
 def lookup_chemical():
     data = request.get_json(silent=True) or {}
@@ -875,7 +898,7 @@ def new_sop():
             None,       # last_reviewed_at
             "",         # last_reviewed_by_name
             "",         # approved_by_name
-            0,          # is_major_change
+            1,          # is_major_change
         ),
     )
     db.commit()

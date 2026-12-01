@@ -908,5 +908,9 @@ def new_sop():
 
 # -------------------------------------
 
-if __name__ == "__main__":
-    app.run(debug=True)
+def main():
+    """Main entry point for the application"""
+    app.run(debug=True, host='localhost', port=3000)
+
+if __name__ == '__main__':
+    main()
